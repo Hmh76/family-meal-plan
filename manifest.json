@@ -1,0 +1,24 @@
+{
+  "name": "一家四口 3菜1汤备餐与买菜看板",
+  "short_name": "四口备餐",
+  "description": "一家四口晚餐3菜1汤省时备餐 + 8渠道线上买菜比价勾选看板",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
