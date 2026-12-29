@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="备餐看板" />
+  <title>一家四口 3菜1汤备餐与 8 渠道买菜看板</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-fg: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-fg: #1e293b;
+      --accent: #ecfdf5;
+      --accent-fg: #047857;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --bar-default: #64748b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --content: #111827;
+        --card: #1e293b;
+        --border: #334155;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --primary: #14b8a6;
+        --primary-fg: #042f2e;
+        --secondary: #334155;
+        --secondary-fg: #e2e8f0;
+        --accent: #064e3b;
+        --accent-fg: #6ee7b7;
+        --success: #10b981;
+        --warning: #f59e0b;
+        --error: #f87171;
+        --bar-default: #94a3b8;
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 12px 12px calc(24px + env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+    .subcard { background: var(--content); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--secondary); color: var(--secondary-fg); }
+    .badge-ok { background: var(--accent); color: var(--accent-fg); }
+    h1 { margin: 0 0 4px; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    h3 { margin: 0; font-size: 14px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 12px; margin: 0; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .grid-5 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 640px) {
+      body { padding: 20px; }
+      .card { padding: 18px; }
+      h1 { font-size: 20px; }
+      .kpis { width: auto; min-width: 240px; }
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+      .grid-5 { grid-template-columns: repeat(5, 1fr); }
+    }
+    @media (min-width: 768px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+    .kpi { background: var(--content); border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; text-align: center; }
+    .kpi-v { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--border); scrollbar-width: none; }
+    .tabs::-webkit-scrollbar, .scroll-x::-webkit-scrollbar { display: none; }
+    .btn { border: 1px solid transparent; border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; background: var(--secondary); color: var(--secondary-fg); }
+    .btn:active { opacity: 0.78; }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); }
+    .btn-outline { background: transparent; border-color: var(--border); color: var(--muted); }
+    .btn-sm { padding: 5px 10px; border-radius: 8px; font-size: 12px; }
+    .scroll-x { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+    .dish-card { width: 100%; text-align: left; cursor: pointer; background: var(--content); border: 1px solid var(--border); border-radius: 12px; padding: 12px; color: var(--fg); display: flex; flex-direction: column; gap: 6px; }
+    .dish-card:hover { border-color: var(--primary); }
+    .dish-steps { margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; line-height: 1.6; color: var(--fg); }
+    .hidden { display: none !important; }
+    .progress-track { width: 100%; height: 10px; border-radius: 999px; background: var(--secondary); overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; background: var(--success); transition: width .25s ease; }
+    .shop-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .shop-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .shop-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); flex-shrink: 0; }
+    .done-text { text-decoration: line-through; color: var(--muted); }
+    .bar-row { display: grid; grid-template-columns: 96px 1fr 84px; gap: 8px; align-items: center; font-size: 12px; }
+    .bar-mini { height: 8px; border-radius: 999px; background: var(--secondary); overflow: hidden; }
+    .bar-mini > div { height: 100%; border-radius: 999px; }
+    .text-ok { color: var(--success); }
+    .text-warn { color: var(--warning); }
+    .text-err { color: var(--error); }
+    .text-pri { color: var(--primary); }
+    .border-ok { border: 2px solid var(--success); }
+    .border-pri { border: 1.5px solid var(--primary); }
+    .toast { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 12px; font-size: 12px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.22); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 99; max-width: 92vw; text-align: center; }
+    .toast.show { opacity: 1; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .chip { display: inline-block; font-size: 12px; padding: 3px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--content); color: var(--muted); }
+    .num { font-variant-numeric: tabular-nums; }
+  </style>
+  <meta name="robots" content="noindex,nofollow" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="180x180" href="./apple-touch-icon.png" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="card stack">
+      <div class="row" style="align-items:flex-start;">
+        <div style="flex:1; min-width:220px;">
+          <div class="badges">
+            <span class="badge">一家四口 · 0次进菜市场</span>
+            <span class="badge badge-ok">8渠道横评 · 离线可用</span>
+            <span class="badge">2240 kcal / 123g蛋白</span>
+            <button type="button" id="btnToggleShare" class="badge badge-ok" style="border:1px solid var(--success);cursor:pointer;">📲 放手机桌面 / 分享家人</button>
+          </div>
+          <h1>一周定死版 · 3菜1汤备餐与 8 渠道买菜看板</h1>
+          <p class="muted">美团小象 · 京东七鲜 · 叮咚买菜 · 朴朴超市 · 盒马 · 京东自营 · 拼多多 · 菜市场对照</p>
+        </div>
+        <div class="kpis">
+          <div class="kpi" style="border-color:var(--success);"><div class="muted">四口晚餐人均</div><div id="headerDinnerPer" class="kpi-v text-ok">¥19.1/顿</div></div>
+          <div class="kpi"><div class="muted">全家晚餐周计</div><div id="headerDinnerWeek" class="kpi-v">¥534</div></div>
+          <div class="kpi"><div class="muted">总采购(含白天)</div><div id="headerWeekPrice" class="kpi-v muted" style="font-size:15px;">¥770</div></div>
+        </div>
+      </div>
+
+      <div class="subcard stack" style="gap:6px;">
+        <div class="row">
+          <strong style="font-size:12px;">🎛️ 买菜省钱模式切换（实时重算清单与预算）</strong>
+          <span id="modeDesc" class="muted"></span>
+        </div>
+        <div id="modeSwitcher" class="scroll-x"></div>
+      </div>
+
+      <div id="sharePanel" class="subcard stack hidden" style="gap:10px;border-color:var(--primary);">
+        <div class="row">
+          <strong style="font-size:13px;">📲 添加到 iPhone 桌面图标 & 分享家人</strong>
+          <button type="button" id="btnCloseShare" class="btn btn-sm btn-outline">收起</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="152" height="152" viewBox="-3 -3 35 35" shape-rendering="crispEdges" role="img" aria-label="备餐看板二维码" style="display:block;border-radius:10px;background:#ffffff;border:1px solid #e2e8f0;"><rect x="-3" y="-3" width="35" height="35" fill="#ffffff"/><path d="M0,0h1v1h-1zM1,0h1v1h-1zM2,0h1v1h-1zM3,0h1v1h-1zM4,0h1v1h-1zM5,0h1v1h-1zM6,0h1v1h-1zM8,0h1v1h-1zM13,0h1v1h-1zM15,0h1v1h-1zM16,0h1v1h-1zM17,0h1v1h-1zM18,0h1v1h-1zM22,0h1v1h-1zM23,0h1v1h-1zM24,0h1v1h-1zM25,0h1v1h-1zM26,0h1v1h-1zM27,0h1v1h-1zM28,0h1v1h-1zM0,1h1v1h-1zM6,1h1v1h-1zM8,1h1v1h-1zM11,1h1v1h-1zM12,1h1v1h-1zM13,1h1v1h-1zM14,1h1v1h-1zM16,1h1v1h-1zM17,1h1v1h-1zM19,1h1v1h-1zM22,1h1v1h-1zM28,1h1v1h-1zM0,2h1v1h-1zM2,2h1v1h-1zM3,2h1v1h-1zM4,2h1v1h-1zM6,2h1v1h-1zM8,2h1v1h-1zM9,2h1v1h-1zM12,2h1v1h-1zM15,2h1v1h-1zM17,2h1v1h-1zM18,2h1v1h-1zM22,2h1v1h-1zM24,2h1v1h-1zM25,2h1v1h-1zM26,2h1v1h-1zM28,2h1v1h-1zM0,3h1v1h-1zM2,3h1v1h-1zM3,3h1v1h-1zM4,3h1v1h-1zM6,3h1v1h-1zM8,3h1v1h-1zM9,3h1v1h-1zM10,3h1v1h-1zM12,3h1v1h-1zM13,3h1v1h-1zM14,3h1v1h-1zM16,3h1v1h-1zM19,3h1v1h-1zM22,3h1v1h-1zM24,3h1v1h-1zM25,3h1v1h-1zM26,3h1v1h-1zM28,3h1v1h-1zM0,4h1v1h-1zM2,4h1v1h-1zM3,4h1v1h-1zM4,4h1v1h-1zM6,4h1v1h-1zM9,4h1v1h-1zM10,4h1v1h-1zM12,4h1v1h-1zM14,4h1v1h-1zM15,4h1v1h-1zM17,4h1v1h-1zM18,4h1v1h-1zM22,4h1v1h-1zM24,4h1v1h-1zM25,4h1v1h-1zM26,4h1v1h-1zM28,4h1v1h-1zM0,5h1v1h-1zM6,5h1v1h-1zM8,5h1v1h-1zM9,5h1v1h-1zM10,5h1v1h-1zM13,5h1v1h-1zM17,5h1v1h-1zM19,5h1v1h-1zM20,5h1v1h-1zM22,5h1v1h-1zM28,5h1v1h-1zM0,6h1v1h-1zM1,6h1v1h-1zM2,6h1v1h-1zM3,6h1v1h-1zM4,6h1v1h-1zM5,6h1v1h-1zM6,6h1v1h-1zM8,6h1v1h-1zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h1v1h-1zM16,6h1v1h-1zM18,6h1v1h-1zM20,6h1v1h-1zM22,6h1v1h-1zM23,6h1v1h-1zM24,6h1v1h-1zM25,6h1v1h-1zM26,6h1v1h-1zM27,6h1v1h-1zM28,6h1v1h-1zM10,7h1v1h-1zM11,7h1v1h-1zM15,7h1v1h-1zM17,7h1v1h-1zM18,7h1v1h-1zM19,7h1v1h-1zM20,7h1v1h-1zM0,8h1v1h-1zM1,8h1v1h-1zM4,8h1v1h-1zM5,8h1v1h-1zM6,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM15,8h1v1h-1zM17,8h1v1h-1zM20,8h1v1h-1zM23,8h1v1h-1zM25,8h1v1h-1zM26,8h1v1h-1zM27,8h1v1h-1zM28,8h1v1h-1zM2,9h1v1h-1zM3,9h1v1h-1zM5,9h1v1h-1zM7,9h1v1h-1zM8,9h1v1h-1zM13,9h1v1h-1zM14,9h1v1h-1zM15,9h1v1h-1zM16,9h1v1h-1zM18,9h1v1h-1zM20,9h1v1h-1zM21,9h1v1h-1zM22,9h1v1h-1zM24,9h1v1h-1zM25,9h1v1h-1zM26,9h1v1h-1zM27,9h1v1h-1zM28,9h1v1h-1zM0,10h1v1h-1zM1,10h1v1h-1zM2,10h1v1h-1zM3,10h1v1h-1zM4,10h1v1h-1zM6,10h1v1h-1zM7,10h1v1h-1zM9,10h1v1h-1zM10,10h1v1h-1zM15,10h1v1h-1zM18,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM28,10h1v1h-1zM0,11h1v1h-1zM4,11h1v1h-1zM5,11h1v1h-1zM8,11h1v1h-1zM9,11h1v1h-1zM12,11h1v1h-1zM14,11h1v1h-1zM15,11h1v1h-1zM16,11h1v1h-1zM17,11h1v1h-1zM19,11h1v1h-1zM21,11h1v1h-1zM25,11h1v1h-1zM27,11h1v1h-1zM28,11h1v1h-1zM0,12h1v1h-1zM1,12h1v1h-1zM2,12h1v1h-1zM5,12h1v1h-1zM6,12h1v1h-1zM11,12h1v1h-1zM17,12h1v1h-1zM19,12h1v1h-1zM20,12h1v1h-1zM23,12h1v1h-1zM27,12h1v1h-1zM4,13h1v1h-1zM5,13h1v1h-1zM8,13h1v1h-1zM9,13h1v1h-1zM10,13h1v1h-1zM12,13h1v1h-1zM14,13h1v1h-1zM15,13h1v1h-1zM16,13h1v1h-1zM18,13h1v1h-1zM22,13h1v1h-1zM24,13h1v1h-1zM25,13h1v1h-1zM26,13h1v1h-1zM27,13h1v1h-1zM28,13h1v1h-1zM0,14h1v1h-1zM2,14h1v1h-1zM3,14h1v1h-1zM4,14h1v1h-1zM5,14h1v1h-1zM6,14h1v1h-1zM8,14h1v1h-1zM11,14h1v1h-1zM12,14h1v1h-1zM13,14h1v1h-1zM14,14h1v1h-1zM15,14h1v1h-1zM17,14h1v1h-1zM20,14h1v1h-1zM23,14h1v1h-1zM25,14h1v1h-1zM26,14h1v1h-1zM28,14h1v1h-1zM3,15h1v1h-1zM4,15h1v1h-1zM7,15h1v1h-1zM9,15h1v1h-1zM10,15h1v1h-1zM11,15h1v1h-1zM15,15h1v1h-1zM17,15h1v1h-1zM18,15h1v1h-1zM20,15h1v1h-1zM21,15h1v1h-1zM23,15h1v1h-1zM24,15h1v1h-1zM27,15h1v1h-1zM28,15h1v1h-1zM0,16h1v1h-1zM1,16h1v1h-1zM6,16h1v1h-1zM7,16h1v1h-1zM8,16h1v1h-1zM9,16h1v1h-1zM10,16h1v1h-1zM12,16h1v1h-1zM14,16h1v1h-1zM17,16h1v1h-1zM19,16h1v1h-1zM21,16h1v1h-1zM27,16h1v1h-1zM0,17h1v1h-1zM1,17h1v1h-1zM2,17h1v1h-1zM3,17h1v1h-1zM4,17h1v1h-1zM9,17h1v1h-1zM10,17h1v1h-1zM14,17h1v1h-1zM15,17h1v1h-1zM16,17h1v1h-1zM17,17h1v1h-1zM18,17h1v1h-1zM22,17h1v1h-1zM23,17h1v1h-1zM24,17h1v1h-1zM25,17h1v1h-1zM27,17h1v1h-1zM28,17h1v1h-1zM2,18h1v1h-1zM3,18h1v1h-1zM5,18h1v1h-1zM6,18h1v1h-1zM8,18h1v1h-1zM9,18h1v1h-1zM10,18h1v1h-1zM13,18h1v1h-1zM14,18h1v1h-1zM15,18h1v1h-1zM17,18h1v1h-1zM18,18h1v1h-1zM22,18h1v1h-1zM26,18h1v1h-1zM28,18h1v1h-1zM2,19h1v1h-1zM3,19h1v1h-1zM4,19h1v1h-1zM7,19h1v1h-1zM9,19h1v1h-1zM12,19h1v1h-1zM14,19h1v1h-1zM15,19h1v1h-1zM17,19h1v1h-1zM18,19h1v1h-1zM24,19h1v1h-1zM27,19h1v1h-1zM28,19h1v1h-1zM0,20h1v1h-1zM1,20h1v1h-1zM2,20h1v1h-1zM6,20h1v1h-1zM8,20h1v1h-1zM10,20h1v1h-1zM11,20h1v1h-1zM13,20h1v1h-1zM14,20h1v1h-1zM15,20h1v1h-1zM17,20h1v1h-1zM20,20h1v1h-1zM21,20h1v1h-1zM22,20h1v1h-1zM23,20h1v1h-1zM24,20h1v1h-1zM25,20h1v1h-1zM28,20h1v1h-1zM8,21h1v1h-1zM9,21h1v1h-1zM12,21h1v1h-1zM14,21h1v1h-1zM15,21h1v1h-1zM16,21h1v1h-1zM17,21h1v1h-1zM18,21h1v1h-1zM19,21h1v1h-1zM20,21h1v1h-1zM24,21h1v1h-1zM28,21h1v1h-1zM0,22h1v1h-1zM1,22h1v1h-1zM2,22h1v1h-1zM3,22h1v1h-1zM4,22h1v1h-1zM5,22h1v1h-1zM6,22h1v1h-1zM11,22h1v1h-1zM12,22h1v1h-1zM13,22h1v1h-1zM14,22h1v1h-1zM15,22h1v1h-1zM17,22h1v1h-1zM19,22h1v1h-1zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM25,22h1v1h-1zM26,22h1v1h-1zM28,22h1v1h-1zM0,23h1v1h-1zM6,23h1v1h-1zM8,23h1v1h-1zM9,23h1v1h-1zM11,23h1v1h-1zM13,23h1v1h-1zM15,23h1v1h-1zM17,23h1v1h-1zM18,23h1v1h-1zM19,23h1v1h-1zM20,23h1v1h-1zM24,23h1v1h-1zM28,23h1v1h-1zM0,24h1v1h-1zM2,24h1v1h-1zM3,24h1v1h-1zM4,24h1v1h-1zM6,24h1v1h-1zM8,24h1v1h-1zM9,24h1v1h-1zM10,24h1v1h-1zM12,24h1v1h-1zM13,24h1v1h-1zM15,24h1v1h-1zM17,24h1v1h-1zM19,24h1v1h-1zM20,24h1v1h-1zM21,24h1v1h-1zM22,24h1v1h-1zM23,24h1v1h-1zM24,24h1v1h-1zM25,24h1v1h-1zM28,24h1v1h-1zM0,25h1v1h-1zM2,25h1v1h-1zM3,25h1v1h-1zM4,25h1v1h-1zM6,25h1v1h-1zM10,25h1v1h-1zM13,25h1v1h-1zM14,25h1v1h-1zM15,25h1v1h-1zM17,25h1v1h-1zM18,25h1v1h-1zM19,25h1v1h-1zM20,25h1v1h-1zM21,25h1v1h-1zM28,25h1v1h-1zM0,26h1v1h-1zM2,26h1v1h-1zM3,26h1v1h-1zM4,26h1v1h-1zM6,26h1v1h-1zM10,26h1v1h-1zM15,26h1v1h-1zM17,26h1v1h-1zM18,26h1v1h-1zM19,26h1v1h-1zM21,26h1v1h-1zM25,26h1v1h-1zM26,26h1v1h-1zM27,26h1v1h-1zM28,26h1v1h-1zM0,27h1v1h-1zM6,27h1v1h-1zM8,27h1v1h-1zM12,27h1v1h-1zM14,27h1v1h-1zM15,27h1v1h-1zM16,27h1v1h-1zM17,27h1v1h-1zM19,27h1v1h-1zM20,27h1v1h-1zM21,27h1v1h-1zM23,27h1v1h-1zM25,27h1v1h-1zM27,27h1v1h-1zM28,27h1v1h-1zM0,28h1v1h-1zM1,28h1v1h-1zM2,28h1v1h-1zM3,28h1v1h-1zM4,28h1v1h-1zM5,28h1v1h-1zM6,28h1v1h-1zM8,28h1v1h-1zM9,28h1v1h-1zM10,28h1v1h-1zM11,28h1v1h-1zM13,28h1v1h-1zM14,28h1v1h-1zM15,28h1v1h-1zM16,28h1v1h-1zM17,28h1v1h-1zM20,28h1v1h-1zM21,28h1v1h-1zM25,28h1v1h-1zM27,28h1v1h-1z" fill="#0f172a"/></svg>
+          <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;font-size:12px;">
+            <div style="word-break:break-all;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-family:monospace;">https://hmh76.github.io/family-meal-plan/</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" id="btnCopySiteUrl" class="btn btn-sm btn-primary">📋 复制网址发家人微信</button>
+            </div>
+            <div class="muted" style="line-height:1.6;">
+              • <strong>手机放桌面</strong>：若在微信内打开，点右上角 <strong>···</strong> → 选 <strong>「默认浏览器 / Safari 打开」</strong> → 点底部分享 → <strong>「添加到主屏幕」</strong>。<br/>
+              • <strong>离线秒开</strong>：首次联网打开后已自动开启离线缓存，地下超市没信号也能照常看菜谱和打勾买菜！
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <nav id="mainTabs" class="tabs" style="margin-top:0;">
+        <button data-tab="menu" class="btn btn-primary">📅 7天四口菜谱</button>
+        <button data-tab="shop" class="btn">🛒 智能买菜单</button>
+        <button data-tab="compare" class="btn">💰 8渠道比价清仓</button>
+        <button data-tab="sop" class="btn">⚡ 45分钟备餐SOP</button>
+      </nav>
+    </header>
+
+    <section id="tab-menu" class="stack">
+      <div class="card stack">
+        <div class="row"><h2>选择星期查看精确克数与做法</h2><span class="muted">点击菜品卡片展开步骤</span></div>
+        <div id="daySelector" class="scroll-x"></div>
+      </div>
+      <div id="dayContent" class="stack"></div>
+      <div class="card stack">
+        <div class="row"><h2>🏠 家常口味随时一换一卡（主菜单不用动）</h2><span class="muted">点击展开少油做法</span></div>
+        <div id="homeSwapCards" class="grid-3"></div>
+      </div>
+    </section>
+
+    <section id="tab-shop" class="stack hidden">
+      <div class="card stack">
+        <div class="row">
+          <div>
+            <h2>智能采购进度 <span id="shopModeBadge" class="badge badge-ok" style="margin-left:4px;"></span></h2>
+            <p class="muted">「2 囤货仓 + 2 即时仓」防碎单免邮原则；自动记忆打勾，一键导出手机</p>
+          </div>
+          <div id="shopProgressText" class="muted num" style="font-weight:700;color:var(--fg);"></div>
+        </div>
+        <div class="progress-track"><div id="shopProgressBar" class="progress-fill" style="width:0%"></div></div>
+        <div id="couponBanner" class="subcard muted" style="font-size:12px;"></div>
+        <div class="row" style="justify-content:flex-start;"><span class="muted">平台：</span><div id="platformFilters" class="scroll-x"></div></div>
+        <div class="row" style="justify-content:flex-start;"><span class="muted">批次：</span><div id="batchFilters" class="scroll-x"></div></div>
+        <div class="row" style="justify-content:flex-start;padding-top:8px;border-top:1px solid var(--border);">
+          <button id="btnCopyPlain" class="btn btn-primary">📋 复制待买清单（提醒事项/微信）</button>
+          <button id="btnCopyMd" class="btn">📝 复制 Markdown（Notion/滴答）</button>
+          <button id="btnDownloadIcs" class="btn">📆 下载周买菜备餐日历(.ics)</button>
+          <button id="btnResetShop" class="btn btn-outline">🔄 重置勾选</button>
+        </div>
+      </div>
+      <div id="shopList" class="stack"></div>
+    </section>
+
+    <section id="tab-compare" class="stack hidden">
+      <div class="grid-4">
+        <div class="card">
+          <div class="muted">全量盒马正价</div>
+          <div class="kpi-v text-err" style="font-size:18px;margin:2px 0;">¥1050~1180</div>
+          <div class="muted">单11.2斤牛超¥520</div>
+        </div>
+        <div class="card">
+          <div class="muted">菜市场散买(耗4h)</div>
+          <div class="kpi-v text-warn" style="font-size:18px;margin:2px 0;">¥890~980</div>
+          <div class="muted">跑腿切肉杀鱼累</div>
+        </div>
+        <div class="card border-ok">
+          <div class="text-ok" style="font-size:12px;font-weight:700;">🏆 最优分流组合</div>
+          <div class="kpi-v text-ok" style="font-size:18px;margin:2px 0;">¥770/周</div>
+          <div class="muted">比盒马省¥300+</div>
+        </div>
+        <div class="card border-pri">
+          <div class="text-pri" style="font-size:12px;font-weight:700;">🌙 晚20点清仓版</div>
+          <div class="kpi-v text-pri" style="font-size:18px;margin:2px 0;">¥676/周</div>
+          <div class="muted">次日菜肉再省¥94</div>
+        </div>
+      </div>
+      <div class="card stack"><h2>每周一家四口总菜钱对比（含11.2斤纯牛肉+鱼虾禽蛋）</h2><div id="totalCompareBars" class="stack"></div></div>
+      <div class="card stack">
+        <div class="row"><h2>8 大买菜渠道实战名片</h2><span class="muted">免邮线 · 王牌 · 会员回本 · 避坑</span></div>
+        <div id="channelCards" class="grid-2"></div>
+      </div>
+      <div class="card stack"><h2>⏰ 晚间清仓捡漏黄金时刻表</h2><div id="clearanceTimeline" class="grid-5"></div></div>
+      <div class="card stack"><div class="row"><h2>7大核心品类 · 全渠道单价横评</h2><span class="muted">绿色为最优平台</span></div><div id="categoryBars" class="stack"></div></div>
+    </section>
+
+    <section id="tab-sop" class="stack hidden">
+      <div class="grid-2">
+        <div class="card stack">
+          <h2>🥩 万能嫩肉上浆公式（160g 瘦牛肉）</h2>
+          <ol style="margin:0;padding-left:18px;font-size:13px;">
+            <li>加 <strong>生抽 1 瓷勺 + 葱姜温水 1.5 瓷勺</strong>，抓 30 秒至吃干发黏</li>
+            <li>加 <strong>玉米淀粉 0.5 小勺</strong> 抓匀锁水</li>
+            <li>淋 <strong>食用油 0.5 小勺</strong> 封表面（300g 家庭份等比翻倍）</li>
+          </ol>
+        </div>
+        <div class="card stack">
+          <h2>🍋 个人零油泰式青柠蘸碟（1 分钟）</h2>
+          <div class="subcard" style="font-size:13px;">
+            黄柠檬/青柠 <strong>半颗挤汁</strong> ＋ 生抽 <strong>1 瓷勺</strong> ＋ 鱼露 <strong>0.5 瓷勺</strong>（或盐 1g）＋ 温水 <strong>1 瓷勺</strong> ＋ 糖 <strong>0.5 小勺</strong> ＋ 蒜末 <strong>2 瓣</strong> ＋ 小米辣 <strong>2 根</strong>
+          </div>
+        </div>
+      </div>
+      <div id="sopContainer" class="stack"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">已复制</div>
+
+  <script>
+    const BUY_MODES = [
+      { id: 'optimal', label: '🏆 极致省钱最优组合', range: '¥770/周',
+        desc: '京东自营(冻牛) + 拼多多(奶/粗粮) + 美团小象(满99-20菜蛋禽) + 七鲜(击穿价酸奶蓝莓鲜牛) + 叮咚(活鲈鱼)',
+        couponTip: '💡 防碎单口诀：周日下「美团小象1大单 + 京东七鲜1单」；周三下「美团小象1大单 + 叮咚1单(凑满¥39领绿卡免费菜)」。全免邮且免超重费！' },
+      { id: 'lazy2', label: '⚡ 懒人双即时App版', range: '¥812/周',
+        desc: '囤货交拼多多，日常生鲜全交「美团小象 + 京东七鲜」2个App一站买齐',
+        couponTip: '💡 少开App口诀：小象承包菜蛋禽豆鱼；七鲜承包牛肉、大桶希腊酸奶、冻蓝莓和大虾仁。只切2个软件最省脑！' },
+      { id: 'dingdong_pupu', label: '🌿 叮咚绿卡+朴朴版', range: '¥809/周',
+        desc: '叮咚绿卡(满¥39免费领菜+活鲜鲈鱼) + 朴朴秒杀菜蛋 + 京东冻牛肉',
+        couponTip: '💡 绿卡回本口诀：叮咚满¥39白领1样菜(值¥4~6)，每周买2次一年白省¥450+轻松回本¥88年卡！' },
+      { id: 'clearance', label: '🌙 晚20点清仓猎人版', range: '¥676/周',
+        desc: '19:30七鲜 / 20:00叮咚&盒马黄标6~7折 / 21:00小象&朴朴清仓锁次日肉菜',
+        couponTip: '💡 捡漏口诀：晚上19:30~20:30顺手刷七鲜和叮咚/盒马黄标区，把次日吊龙牛肉、鸡腿排和绿叶菜提前6~7折买回！' }
+    ];
+
+    const DAYS_DATA = [
+      { id: 'mon', label: '周一', tag: '训练日',
+        morning: { title: '早餐 A · 燕麦奶煮燕麦 + 3蛋', time: '08:00 · 7min', detail: '无糖燕麦奶 250ml + 纯燕麦片 50g 微波高火 2 分钟；水煮全蛋 3 颗（水开定时 7 分钟）。' },
+        lunch: { title: '电饭煲香菇青椒滑牛肉窝蛋焖饭', time: '12:15 · 动手5min', detail: '大米 90g + 山药丁 60g 少放 2 勺水，先铺香菇片 80g 按煮饭键；剩最后 8 分钟铺上浆牛肉片 160g + 青椒丝 100g + 鸡蛋 1 颗焖至跳闸，淋 0.5 瓷勺生抽拌匀。' },
+        snack: { title: '希腊酸奶冻蓝莓碗 + 香蕉 1 根', time: '15:15 · 2min', detail: '15:00 取出冻蓝莓 50g 室温回温 15 分钟去冰碴，拌无糖希腊酸奶 100g + 香蕉 1 根（约 100g）。' },
+        timeline: ['17:45 电饭煲煮 4 人份山药饭', '17:50 蒸锅蒸虾仁水蛋 (8min)', '17:55 番茄牛腩家庭盒热透 (3min)', '18:00 紫菜汤 (4min) + 炒上海青 (3min)'],
+        dinner: [
+          { type: '大荤主菜', tool: '压力锅复热 · 3min', name: '番茄胡萝卜浓汤炖牛腩', spec: '周日晚备餐 4 人家庭盒（折生牛腩 650g）', steps: '倒入深汤锅或大碗，大火加热煮沸 3 分钟（或微波高火 4 分钟）即可整锅上桌，酸甜浓汤拌饭极佳。' },
+          { type: '滑嫩二荤', tool: '蒸锅 · 8min', name: '鲜虾仁温润水蒸蛋', spec: '鸡蛋 4 颗 + 去线大虾仁 150g + 温水 300ml', steps: '鸡蛋打散加 0.5 小勺盐和 300ml 温水撇净浮沫，盖保鲜膜扎孔，水开大火蒸 6 分钟放入焯过的虾仁再蒸 2 分钟，淋蒸鱼豉油 2 瓷勺 + 香油 4 滴。' },
+          { type: '绿叶素菜', tool: '炒锅 · 3min', name: '蒜蓉清炒上海青', spec: '上海青 500g + 蒜末 3 瓣', steps: '热锅 0.5 瓷勺油爆香蒜末，下控干上海青大火翻炒 2 分钟，加盐 0.5 小勺出锅。' },
+          { type: '暖胃汤羹', tool: '汤锅 · 4min', name: '紫菜虾皮香菇蛋花汤', spec: '鲜香菇片 50g + 鸡蛋 1 颗 + 紫菜虾皮 1 小撮', steps: '1000ml 开水下香菇煮 2 分钟，放紫菜虾皮，淋蛋液关火成蛋花，加盐 0.5 小勺 + 白胡椒少许。' }
+        ] },
+      { id: 'tue', label: '周二', tag: '训练日',
+        morning: { title: '早餐 B · 炸锅烤红薯 + 燕麦奶 + 3蛋', time: '08:00 · 动手1min', detail: '洗漱前红薯 200g 入空气炸锅 195°C 20 分钟；同步水煮鸡蛋 3 颗（7 分钟）；温热燕麦奶 250ml。' },
+        lunch: { title: '番茄牛腩单人盒浇山药饭 + 烤青椒香菇', time: '12:15 · 8min', detail: '取出周日晚留好的番茄牛腩单人盒（折生牛腩 200g）热 3 分钟浇山药饭 230g；青椒 120g + 香菇 80g 喷少许油空气炸锅 190°C 烤 8 分钟。' },
+        snack: { title: '希腊酸奶冻蓝莓碗 + 香蕉 1 根', time: '15:15 · 2min', detail: '冻蓝莓 50g 室温回温 15 分钟，拌入无糖希腊酸奶 100g + 香蕉 1 根。' },
+        timeline: ['17:40 鸡腿排烤香菇入炸锅 (18min)', '17:50 番茄豆腐蛋花汤 (8min)', '17:55 滑炒甜彩椒嫩牛肉 (4min)', '17:58 白灼西生菜 (3min)'],
+        dinner: [
+          { type: '大荤主菜', tool: '空气炸锅 · 18min', name: '蒜香脆嫩去皮鸡腿排烤香菇', spec: '去皮去骨鸡腿排 700g + 鲜香菇 200g（你蘸泰式碟）', steps: '鸡腿排扎孔加生抽 2.5 瓷勺 + 蚝油 1.5 瓷勺 + 蒜末 5 瓣 + 黑胡椒 + 油 1 小勺腌 10 分钟；炸锅垫油纸 185°C 烤 18 分钟（第 9 分钟翻面），切条摆盘。' },
+          { type: '滑嫩二荤', tool: '炒锅 · 4min', name: '不辣甜彩椒滑炒嫩牛肉片', spec: '瘦牛肉片 300g + 不辣甜彩椒 250g', steps: '牛肉片按万能嫩肉公式双倍量腌 5 分钟；热锅 1 瓷勺油滑炒 45 秒八分熟盛出，炒断生甜彩椒 1.5 分钟后合炒淋生抽 0.5 瓷勺出锅。' },
+          { type: '绿叶素菜', tool: '汤锅 · 3min', name: '蚝油蒜香白灼西生菜', spec: '西生菜 500g + 蚝油 1.5 瓷勺', steps: '沸水加几滴油和半勺盐，西生菜焯烫 45 秒捞出控水，直接淋上蚝油 1.5 瓷勺 + 蒜末热油少许。' },
+          { type: '暖胃汤羹', tool: '汤锅 · 8min', name: '番茄嫩豆腐蛋花白玉汤', spec: '大番茄 250g + 嫩豆腐 1 盒(350g) + 鸡蛋 2 颗', steps: '少许油炒软番茄丁出沙，加 1000ml 开水和豆腐块煮 4 分钟，淋蛋液成蛋花，加盐 1 小勺 + 香油几滴。' }
+        ] },
+      { id: 'wed', label: '周三', tag: '休氧+备餐日',
+        morning: { title: '早餐 A · 燕麦奶煮燕麦 + 3蛋', time: '08:00 · 7min', detail: '无糖燕麦奶 250ml + 纯燕麦片 50g 微波 2 分钟；水煮全蛋 3 颗（7 分钟）。' },
+        lunch: { title: '空气炸锅黑椒青椒香菇烤牛肉粒', time: '12:15 · 12min免洗锅', detail: '瘦牛肉丁 160g + 香菇 80g + 蒜 3 瓣加生抽 1 勺/蚝油 0.5 勺/淀粉 0.5 小勺/黑胡椒/油 1 小勺，195°C 烤 6 分钟 -> 放青椒 100g 再烤 4 分钟。配山药饭 230g。' },
+        snack: { title: '希腊酸奶蓝莓碗 + 干燕麦 15g', time: '15:15 · 2min', detail: '休息日替代香蕉：回温冻蓝莓 50g + 希腊酸奶 100g + 干燕麦片 15g 拌匀。' },
+        timeline: ['17:20 压力锅卤 1.5kg 牛腱 (38min备餐)', '17:45 牛肉粒入炸锅 (11min)', '17:48 煮冬瓜荷包蛋汤 (7min)', '17:50 蒸大鲈鱼 (9min) + 炒油麦菜'],
+        dinner: [
+          { type: '大荤主菜', tool: '蒸锅 · 10min', name: '广式清蒸开背大鲈鱼', spec: '开背免洗鲈鱼 1 条(700~750g)（你可夹鱼腹蘸泰式碟）', steps: '刮净腹腔黑膜垫姜片，水彻底烧开再上锅蒸 9 分钟关火虚焖 2 分钟；倒净盘中腥汤，铺新葱丝淋蒸鱼豉油 2.5 瓷勺浇 1 小勺热油。' },
+          { type: '滑嫩二荤', tool: '空气炸锅 · 11min', name: '黑椒洋葱香菇烤牛肉粒（全家不辣）', spec: '瘦牛肉丁 400g + 紫洋葱 200g + 鲜香菇 150g', steps: '按万能嫩肉公式比例腌制 5 分钟，炸锅垫硅油纸 195°C 烤 11 分钟（第 6 分钟翻拌一次），外焦里嫩免看火。' },
+          { type: '绿叶素菜', tool: '炒锅 · 3min', name: '蒜蓉清炒油麦菜', spec: '油麦菜 500g + 蒜末 3 瓣', steps: '热锅 0.5 瓷勺油爆香蒜末，下油麦菜大火炒 1.5 分钟断生加盐 0.5 小勺出锅。' },
+          { type: '暖胃汤羹', tool: '汤锅 · 7min', name: '冬瓜枸杞荷包蛋奶白汤', spec: '冬瓜片 400g + 鸡蛋 2 颗 + 枸杞 10 粒', steps: '不粘锅煎 2 个荷包蛋直接冲入 1000ml 滚开水（立刻出奶白汤），下冬瓜片煮 5 分钟至透明，撒盐 1 小勺和枸杞。' }
+        ] },
+      { id: 'thu', label: '周四', tag: '训练日',
+        morning: { title: '早餐 B · 炸锅烤红薯 + 燕麦奶 + 3蛋', time: '08:00 · 动手1min', detail: '红薯 200g 空气炸锅 195°C 20 分钟；同步水煮鸡蛋 3 颗；温热燕麦奶 250ml。' },
+        lunch: { title: '酱香卤牛腱冷切浇山药饭 + 烫菠菜', time: '12:15 · 5min', detail: '从周三卤牛腱盒切 150g 熟重薄片（折生重 230g），浇热卤汁和卤香菇盖山药饭 230g；沸水焯菠菜 150g（45 秒去草酸）淋 0.5 勺生抽。' },
+        snack: { title: '希腊酸奶冻蓝莓碗 + 香蕉 1 根', time: '15:15 · 2min', detail: '冻蓝莓 50g 回温 15 分钟，拌希腊酸奶 100g + 香蕉 1 根。' },
+        timeline: ['17:48 切卤牛腱大盘淋热汁 (3min)', '17:50 番茄山药牛肉汤 (6min)', '17:54 上汤娃娃菜 (5min)', '17:56 鲜虾仁滑蛋 (4min)'],
+        dinner: [
+          { type: '大荤主菜', tool: '备餐冷切 · 3min', name: '酱香卤牛腱拼卤香菇大盘', spec: '取昨晚卤牛腱 1 大块（折生重 650g）（你蘸泰式碟）', steps: '逆肉纹切薄片铺大盘，舀 4 勺原汤与卤香菇微波高火 2 分钟加热浇上，筋道入味。' },
+          { type: '滑嫩二荤', tool: '炒锅 · 4min', name: '鲜虾仁滑炒四颗嫩鸡蛋', spec: '去线大虾仁 300g + 鸡蛋 4 颗', steps: '虾仁沸水焯 40 秒捞出；4 颗蛋加 3 瓷勺温水和 0.5 小勺盐搅匀，热锅 1 瓷勺油中小火下蛋虾推炒 35 秒半凝固关火，靠余温滑嫩出锅。' },
+          { type: '绿叶素菜', tool: '炒锅 · 5min', name: '蒜蓉香菇上汤娃娃菜', spec: '娃娃菜 500g + 鲜香菇片 60g + 蒜粒 4 瓣', steps: '少许油爆香蒜粒香菇，加 250ml 开水和生抽 1 瓷勺、盐 0.3 小勺，放娃娃菜盖盖焖煮 3.5 分钟软甜入味。' },
+          { type: '暖胃汤羹', tool: '汤锅 · 6min', name: '番茄铁棍山药滑牛肉片汤', spec: '番茄 200g + 山药薄片 150g + 上浆牛肉片 150g', steps: '番茄炒出红沙加 1000ml 开水煮山药片 3 分钟，转小火一片片下入牛肉片烫 45 秒变色即关火，加盐 1 小勺。' }
+        ] },
+      { id: 'fri', label: '周五', tag: '训练日',
+        morning: { title: '早餐 A · 燕麦奶煮燕麦 + 3蛋', time: '08:00 · 7min', detail: '无糖燕麦奶 250ml + 纯燕麦片 50g 微波 2 分钟；水煮全蛋 3 颗（7 分钟）。' },
+        lunch: { title: '不粘锅 8 分钟青椒香菇滑炒嫩牛肉', time: '12:15 · 8min', detail: '上浆牛肉片 160g 热锅半勺油滑炒 40 秒盛出；煎香香菇片 80g 1.5 分钟再炒青椒丝 120g 1 分钟；合炒淋 0.5 瓷勺生抽 10 秒出锅，配山药饭 230g。' },
+        snack: { title: '希腊酸奶冻蓝莓碗 + 香蕉 1 根', time: '15:15 · 2min', detail: '冻蓝莓 50g 回温 15 分钟，拌希腊酸奶 100g + 香蕉 1 根。' },
+        timeline: ['17:25 压力锅清炖鸡腿煲 (30min自动)', '17:42 蜜薯角入炸锅 (15min)', '17:53 白灼西兰花 (4min)', '17:56 洋葱甜椒炒牛肉 (4min)'],
+        dinner: [
+          { type: '主菜+靓汤', tool: '电压力锅 · 30min', name: '铁棍山药香菇红枣清炖鸡腿大煲', spec: '鸡腿 800g + 铁棍山药 350g + 香菇 150g + 红枣 3 颗', steps: '鸡块冷水焯 3 分钟温水洗净，与香菇、姜 4 片、红枣、开水 1400ml 入压力锅按煲汤 22 分钟；开盖加山药段再煮 8 分钟加盐 1.5 小勺。一煲肉嫩汤甜（你蘸泰式碟）。' },
+          { type: '滑嫩二荤', tool: '炒锅 · 4min', name: '酱香洋葱甜椒滑炒牛肉片', spec: '瘦牛肉片 350g + 紫洋葱 200g + 甜彩椒 200g', steps: '牛肉片按万能嫩肉公式腌好滑炒 45 秒盛出；炒软洋葱甜椒 1.5 分钟后倒回牛肉加蚝油 1 勺 + 生抽 0.5 勺合炒出锅。' },
+          { type: '香甜配菜', tool: '空气炸锅 · 15min', name: '蒜香烤蜜薯角', spec: '烟薯 400g（切滚刀块）', steps: '加食用油 1 小勺 + 盐 0.3 小勺 + 黑胡椒抓匀，垫油纸空气炸锅 190°C 烤 15 分钟（中途晃动一次），全家抢着吃。' },
+          { type: '绿叶素菜', tool: '汤锅 · 4min', name: '白灼西兰花淋蒸鱼豉油', spec: '西兰花 550g', steps: '沸水加几滴油焯 2 分钟至翠绿断生，捞出沥干淋蒸鱼豉油 2 瓷勺。' }
+        ] },
+      { id: 'sat', label: '周六', tag: '训练日',
+        morning: { title: '早餐 B · 炸锅烤红薯 + 燕麦奶 + 3蛋', time: '08:00 · 动手1min', detail: '红薯 200g 空气炸锅 195°C 20 分钟；同步水煮鸡蛋 3 颗；温热燕麦奶 250ml。' },
+        lunch: { title: '空气炸锅蒜香青椒香菇烤牛肉片', time: '12:15 · 10min免洗锅', detail: '上浆牛肉片 160g 混蒜末 2 瓣，垫在铺油纸的香菇片 100g 与青椒块 120g 上，190°C 烤 10 分钟（第 5 分钟翻面）。配山药饭 230g。' },
+        snack: { title: '希腊酸奶冻蓝莓碗 + 香蕉 1 根', time: '15:15 · 2min', detail: '冻蓝莓 50g 回温 15 分钟，拌希腊酸奶 100g + 香蕉 1 根。' },
+        timeline: ['17:48 切卤牛腱收尾盘 (3min)', '17:50 菠菜鸭血豆腐汤 (8min)', '17:53 香菇上海青炒蛋 (5min)', '17:57 白灼鲜吊龙 (4min)'],
+        dinner: [
+          { type: '大荤主菜', tool: '备餐收尾 · 3min', name: '香菇酱香卤牛腱收尾拼盘', spec: '最后 1 大块卤牛腱（折生重 620g）', steps: '逆纹切片淋最后剩余卤汁和卤香菇，温热或凉拌均可上桌。' },
+          { type: '鲜嫩二荤', tool: '汤锅浸烫 · 4min', name: '广式葱姜白灼鲜吊龙牛肉片', spec: '潮汕鲜吊龙 350g（你蘸泰式碟、家人蘸葱姜豉油）', steps: '1000ml 清水加姜 4 片烧滚后关小火，牛肉片抖散下锅烫 35 秒至微粉立刻捞出，极度鲜甜滑嫩零油烟！' },
+          { type: '蛋菜双拼', tool: '炒锅 · 5min', name: '鲜香菇上海青炒鸡蛋', spec: '上海青 500g + 鲜香菇 100g + 鸡蛋 3 颗', steps: '炒散鸡蛋盛出，下香菇上海青炒软 2 分钟，倒回鸡蛋加盐 0.8 小勺翻匀出锅。' },
+          { type: '补铁靓汤', tool: '汤锅 · 8min', name: '菠菜鸭血嫩豆腐胡椒暖身汤', spec: '纯鸭血 1 盒(300g) + 嫩豆腐 1 盒(350g) + 菠菜 250g', steps: '鸭血豆腐切块冷水焯 1 分钟去味；另锅开水煮 3 分钟，下焯过草酸的菠菜烫 30 秒，放盐 1 小勺 + 白胡椒粉 + 香油 4 滴。' }
+        ] },
+      { id: 'sun', label: '周日', tag: '休息+备餐日',
+        morning: { title: '早餐 A · 燕麦奶煮燕麦 + 3蛋', time: '08:00 · 7min', detail: '无糖燕麦奶 250ml + 纯燕麦片 50g 微波 2 分钟；水煮全蛋 3 颗（7 分钟）。' },
+        lunch: { title: '青椒香菇双蛋滑牛肉盖饭', time: '12:15 · 8min', detail: '上浆牛肉片 160g 滑炒 40 秒盛出；炒鸡蛋 2 颗 + 香菇 80g + 青椒 100g，合炒淋生抽 0.5 瓷勺浇山药饭 230g。' },
+        snack: { title: '希腊酸奶蓝莓碗 + 干燕麦 15g', time: '15:15 · 2min', detail: '休息日替代香蕉：回温冻蓝莓 50g + 希腊酸奶 100g + 干燕麦片 15g。' },
+        timeline: ['17:15 压力锅新炖 1.5kg 牛腩 (35min)', '17:40 蒜香肋排入炸锅 (18min)', '17:52 香菇豆腐蛋花汤 (6min)', '17:56 蒜拍清炒菠菜 (3min)'],
+        dinner: [
+          { type: '大荤主菜', tool: '电压力锅新炖 · 35min', name: '番茄胡萝卜浓汤炖牛腩（头顿鲜吃）', spec: '新炖 1.5kg 生牛腩（当晚吃 650g，余下分装 2 盒）', steps: '按 Tab 4 的周日 SOP 炖好后，当晚全家盛出约 1/2 吃头顿，剩余精确分装周一晚家庭盒 + 周二午单人盒冷藏。' },
+          { type: '香烤二荤', tool: '空气炸锅 · 18min', name: '蒜香烤精肋排（或鸡翅根）', spec: '精肋排/鸡翅根 600g（你可蘸泰式碟）', steps: '焯水沥干加生抽 2 瓷勺 + 蚝油 1 瓷勺 + 蒜末 4 瓣 + 蜂蜜/糖 0.5 小勺腌 15 分钟，垫油纸 190°C 烤 18 分钟（中途翻面）。' },
+          { type: '绿叶素菜', tool: '炒锅 · 3min', name: '蒜拍清炒菠菜', spec: '菠菜 500g + 拍蒜 4 瓣', steps: '菠菜沸水烫 30 秒去草酸捞出挤干，热锅 0.5 瓷勺油爆香拍蒜，下菠菜大火翻 40 秒加盐 0.5 小勺出锅。' },
+          { type: '暖胃汤羹', tool: '汤锅 · 6min', name: '鲜香菇嫩豆腐蛋花汤', spec: '嫩豆腐 1 盒(350g) + 鲜香菇 100g + 鸡蛋 2 颗', steps: '开水 1000ml 下香菇煮 2 分钟，下豆腐块煮 2 分钟，淋蛋液关火加盐 1 小勺 + 葱花。' }
+        ] }
+    ];
+
+    const SHOP_ITEMS = [
+      { id: 'b1', name: '原切牛腩块 / 牛肋条', spec: '1500g (3斤)', batch: '周日单', alt: '平替：京东七鲜 / 小象', note: '满299-150券一次囤6斤管两周，折¥30~36/斤',
+        modes: { optimal: ['京东自营', 89], lazy2: ['京东七鲜', 105], dingdong_pupu: ['京东自营', 89], clearance: ['京东自营', 89] } },
+      { id: 'b2', name: '原切牛腱子肉', spec: '1500g (3斤)', batch: '周三单', alt: '平替：京东七鲜 / 盒马', note: '冷链直达约¥35~42/斤，卤后逆纹切不散',
+        modes: { optimal: ['京东自营', 108], lazy2: ['京东七鲜', 124], dingdong_pupu: ['京东自营', 108], clearance: ['京东自营', 108] } },
+      { id: 'b3', name: '无糖浓稠希腊酸奶 (大桶装)', spec: '400g×2桶 (800g)', batch: '囤货', alt: '平替：京东自营 / 盒马', note: '七鲜击穿价大桶吾岛/简爱，比小杯省40%',
+        modes: { optimal: ['京东七鲜', 39], lazy2: ['京东七鲜', 39], dingdong_pupu: ['京东自营', 44], clearance: ['京东七鲜', 34] } },
+      { id: 'p1', name: '无糖原味燕麦奶 (整箱均摊)', spec: '本周2L (6L整箱¥78)', batch: '囤货', alt: '平替：京东七鲜击穿价', note: '百亿补贴折¥13/盒，比盒马正价省一半',
+        modes: { optimal: ['拼多多', 26], lazy2: ['拼多多', 26], dingdong_pupu: ['拼多多', 26], clearance: ['拼多多', 26] } },
+      { id: 'p2', name: '河南温县铁棍山药 (箱装)', spec: '2500g (5斤)', batch: '囤货', alt: '平替：美团小象', note: '产地直发耐放，本周全家山药饭+汤用2000g',
+        modes: { optimal: ['拼多多', 19], lazy2: ['拼多多', 19], dingdong_pupu: ['拼多多', 19], clearance: ['拼多多', 19] } },
+      { id: 'p3', name: '山东烟薯 25 号 (箱装)', spec: '2500g (5斤)', batch: '囤货', alt: '平替：美团小象', note: '本周早餐+周五烤薯角用1000g',
+        modes: { optimal: ['拼多多', 12], lazy2: ['拼多多', 12], dingdong_pupu: ['拼多多', 12], clearance: ['拼多多', 12] } },
+      { id: 'p4', name: '纯即食燕麦片 + 大米 (按周均摊)', spec: '燕麦500g+大米本周2.8kg', batch: '囤货', alt: '平替：京东七鲜', note: '7:3山药饭与单数日早餐固定口粮',
+        modes: { optimal: ['拼多多', 26], lazy2: ['拼多多', 26], dingdong_pupu: ['拼多多', 26], clearance: ['拼多多', 26] } },
+      { id: 'f1', name: '进口冷冻蓝莓 (1kg大袋均摊3周)', spec: '1kg大袋 (折本周330g)', batch: '囤货', alt: '平替：盒马 MAX', note: '七鲜击穿价¥45~48/kg，管吃3周极划算',
+        modes: { optimal: ['京东七鲜', 16], lazy2: ['京东七鲜', 16], dingdong_pupu: ['盒马', 18], clearance: ['京东七鲜', 16] } },
+      { id: 'm1', name: '鲜切吊龙/嫩牛肉片+粒 (前半周)', spec: '1000g (切片800+丁200)', batch: '周日单', alt: '平替：盒马20点黄标', note: '七鲜击穿价免切免腌；晚20点盒马黄标更低',
+        modes: { optimal: ['京东七鲜', 76], lazy2: ['京东七鲜', 76], dingdong_pupu: ['叮咚买菜', 82], clearance: ['盒马', 62] } },
+      { id: 'm2', name: '去线大号冷鲜/急冻虾仁', spec: '500g (周一+周四)', batch: '周日单', alt: '平替：叮咚买菜', note: '免挑虾线，周日一次买齐冷冻备用',
+        modes: { optimal: ['京东七鲜', 36], lazy2: ['京东七鲜', 36], dingdong_pupu: ['叮咚买菜', 38], clearance: ['叮咚买菜', 30] } },
+      { id: 'm3', name: '鲜切吊龙/嫩牛肉片+粒 (后半周)', spec: '1600g (切片1200+丁400)', batch: '周三单', alt: '平替：盒马/小象', note: '供周五六滑炒/炸锅烤/白灼吊龙',
+        modes: { optimal: ['京东七鲜', 118], lazy2: ['京东七鲜', 118], dingdong_pupu: ['叮咚买菜', 128], clearance: ['盒马', 92] } },
+      { id: 'm4', name: '杀好开背免洗大鲈鱼', spec: '1条 (约750g)', batch: '周三单', alt: '平替：盒马 / 七鲜', note: '叮咚水产杀洗最干净，绿卡满39白送1菜',
+        modes: { optimal: ['叮咚买菜', 21], lazy2: ['美团小象', 23], dingdong_pupu: ['叮咚买菜', 21], clearance: ['叮咚买菜', 17] } },
+      { id: 'v1', name: '新鲜鸡蛋 (30枚盘+10枚盒)', spec: '40 颗', batch: '周日单', alt: '平替：朴朴秒杀', note: '小象引流神价¥16~19/盘，叠神会员更省',
+        modes: { optimal: ['美团小象', 22], lazy2: ['美团小象', 22], dingdong_pupu: ['朴朴超市', 23], clearance: ['美团小象', 19] } },
+      { id: 'v2', name: '去皮去骨鸡腿排 + 精肋排/翅根', spec: '鸡腿排700g + 肋排600g', batch: '周日单', alt: '平替：朴朴 / 叮咚', note: '周二+周日晚空气炸锅两大硬菜',
+        modes: { optimal: ['美团小象', 42], lazy2: ['美团小象', 42], dingdong_pupu: ['朴朴超市', 45], clearance: ['美团小象', 34] } },
+      { id: 'v3', name: '前半周主配菜 (香菇/青彩椒/番茄)', spec: '香菇650g+青彩椒700g+番茄1.2kg', batch: '周日单', alt: '平替：朴朴超市', note: '凑小象满99-20阶梯券，满¥59免超重费',
+        modes: { optimal: ['美团小象', 29], lazy2: ['美团小象', 29], dingdong_pupu: ['朴朴超市', 31], clearance: ['美团小象', 23] } },
+      { id: 'v4', name: '根茎豆腐与绿叶菜 (前半周)', spec: '洋葱800/萝卜500/冬瓜400/豆腐2/叶菜1.5kg', batch: '周日单', alt: '平替：朴朴超市', note: '上海青+西生菜+油麦菜干净免择',
+        modes: { optimal: ['美团小象', 24], lazy2: ['美团小象', 24], dingdong_pupu: ['朴朴超市', 26], clearance: ['朴朴超市', 18] } },
+      { id: 'v5', name: '香蕉 + 泰式蘸碟葱姜蒜柠檬辣', spec: '香蕉6根+柠檬4颗+姜蒜葱辣', batch: '周日单', alt: '平替：朴朴超市', note: '顺手同单免凑单，配泰式青柠蘸碟',
+        modes: { optimal: ['美团小象', 15], lazy2: ['美团小象', 15], dingdong_pupu: ['朴朴超市', 16], clearance: ['美团小象', 13] } },
+      { id: 'v6', name: '鲜鸡腿(煲汤800g) + 鸭血豆腐', spec: '鸡腿800g+鸭血300g+豆腐350g', batch: '周三单', alt: '平替：朴朴 / 叮咚', note: '周五清炖鸡煲+周六补铁鸭血汤',
+        modes: { optimal: ['美团小象', 26], lazy2: ['美团小象', 26], dingdong_pupu: ['朴朴超市', 28], clearance: ['叮咚买菜', 21] } },
+      { id: 'v7', name: '后半周主配菜与绿叶菜组合', spec: '香菇750/青彩椒700/番茄900/叶菜2.45kg', batch: '周三单', alt: '平替：朴朴 / 叮咚领菜', note: '叮咚绿卡此单再白领1份时令菜(省¥5)',
+        modes: { optimal: ['叮咚买菜', 41], lazy2: ['美团小象', 44], dingdong_pupu: ['叮咚买菜', 39], clearance: ['叮咚买菜', 32] } },
+      { id: 'c1', name: '大额神券/绿卡领菜抵扣估算', spec: '小象满99-20 + 叮咚领菜', batch: '周三单', alt: '自动叠加券包', note: '按本周实际凑单满减券保守估算抵扣',
+        modes: { optimal: ['美团小象', -15], lazy2: ['美团小象', -10], dingdong_pupu: ['叮咚买菜', -10], clearance: ['美团小象', -15] } }
+    ];
+
+    const CHANNEL_CARDS = [
+      { name: '美团小象超市', tag: '蔬菜蛋禽主力', free: '满 ¥29~39（>10kg满¥59免超重）', best: '绿叶菜、香菇青椒番茄、40枚鸡蛋、鸡腿排/肋排、豆腐鸭血', perk: '美团「神会员红包」叠满 99-15/100-20 阶梯券；晚 21:00 后清仓', avoid: '买重米水凑够¥59防超重费' },
+      { name: '京东七鲜', tag: '乳品冻品击穿价', free: '¥39~59（PLUS常有免邮券）', best: '大桶希腊酸奶、1kg冻蓝莓、鲜切吊龙牛肉片粒、去线大虾仁', perk: '主打「击穿价」直降，乳品常比盒马低20%~30%；晚 19:30 开始打折', avoid: '别只买几元小菜不够免邮线' },
+      { name: '叮咚买菜', tag: '活鲜水产+清仓王', free: '满 ¥39 免基础运费', best: '杀好开背免洗大鲈鱼、活虾贝类、后半周脆嫩绿叶菜', perk: '绿卡¥88/年(折¥1.7/周)满¥39天天白领1菜；晚 20:00 后 4~6 折', avoid: '正价干货乳品略高于小象七鲜' },
+      { name: '朴朴超市', tag: '免卡平替主力', free: '满 ¥35~39 免配送费', best: '与小象谁券大用谁；秒杀鸡蛋、叶菜极其干净稳健', perk: '零付费门槛，首页天天秒杀；晚 21:00 后清仓特惠', avoid: '冻牛肉和整箱燕麦奶溢价25%' },
+      { name: '盒马鲜生', tag: '黄标捡漏+大袋', free: '满 ¥39~49（X会员免邮）', best: '晚 20:00 黄标 6~7 折潮汕鲜切吊龙、MAX 1kg 冻蓝莓', perk: 'X黄金会员日 88 折可叠加晚间部分折扣', avoid: '正价买日菜鸡蛋牛腩最贵' },
+      { name: '京东自营生鲜', tag: '冻牛肉囤货王者', free: 'PLUS免邮/冷链直达', best: '1.5kg/3kg 原切牛腩块、原切牛腱子（压力锅炖卤）', perk: '蹲满 299-150 / 199-100 神券囤两周 6 斤，折¥28~38/斤', avoid: '别买娇嫩绿叶菜易压蔫' },
+      { name: '拼多多', tag: '干货粗粮底价', free: '全场基本包邮', best: '1L×6盒无糖燕麦奶、温县铁棍山药5斤、烟薯5斤、大米', perk: '百亿补贴燕麦奶仅¥13~14/盒，产地山药半价', avoid: '多多买菜绿叶菜自提易黄' },
+      { name: '传统菜市场', tag: '对比基准 (0去)', free: '无配送费但耗腿力', best: '极特殊稀缺地方食材', perk: '临收摊偶有低价', avoid: '耗4h/周跑腿拎重物杀鱼切肉' }
+    ];
+
+    const CLEARANCE_TIMES = [
+      { t: '18:00', ch: '叮咚买菜', d: '第一波晚间阶梯降价微折' },
+      { t: '19:00', ch: '盒马鲜生', d: '烘焙熟食果切率先贴黄标' },
+      { t: '19:30', ch: '京东七鲜', d: '鲜食短保生鲜开启清仓' },
+      { t: '20:00~20:45', ch: '盒马 + 叮咚', d: '鲜牛肉与叶菜黄金 5~7 折' },
+      { t: '21:00+', ch: '小象 + 朴朴', d: '前置仓晚间清仓专区上线' }
+    ];
+
+    const COMPARE_TOTALS = [
+      { label: '全量盒马正价无脑点单', range: '¥1050~1180', val: 1115, color: 'var(--error)' },
+      { label: '天天跑菜市场散买 (含4h跑腿)', range: '¥890~980', val: 935, color: 'var(--warning)' },
+      { label: '单一前置仓不比价买齐', range: '¥860~940', val: 900, color: 'var(--bar-default)' },
+      { label: '懒人2即时App版 (小象+七鲜+拼多多)', range: '¥812', val: 812, color: 'var(--bar-default)' },
+      { label: '🌿 叮咚绿卡 + 朴朴秒杀版', range: '¥809', val: 809, color: 'var(--bar-default)' },
+      { label: '🏆 推荐：极致省钱最优组合', range: '¥770 (比盒马省¥345)', val: 770, color: 'var(--success)' },
+      { label: '🌙 晚20点清仓猎人版', range: '¥676 (比盒马省¥439)', val: 676, color: 'var(--primary)' }
+    ];
+
+    const COMPARE_CATS = [
+      { title: '原切牛腩 / 牛腱子 (元/斤)', best: '京东自营满减券', rows: [
+        { ch: '京东自营(券)', price: '¥29~42', pct: 58, best: true }, { ch: '拼多多', price: '¥28~42', pct: 59 },
+        { ch: '京东七鲜', price: '¥35~46', pct: 70 }, { ch: '菜市场', price: '¥45~58', pct: 88 }, { ch: '盒马正价', price: '¥50~65', pct: 100 }
+      ]},
+      { title: '鲜切吊龙片/粒 + 大虾仁 (元/斤)', best: '七鲜击穿/盒马黄标', rows: [
+        { ch: '盒马20点黄标', price: '¥32~38', pct: 68, best: true }, { ch: '七鲜击穿', price: '¥38~42', pct: 78, best: true },
+        { ch: '叮咚/小象', price: '¥41~46', pct: 86 }, { ch: '盒马正价', price: '¥48~52', pct: 100 }
+      ]},
+      { title: '无糖燕麦奶 1L (元/盒)', best: '拼多多整箱', rows: [
+        { ch: '拼多多整箱', price: '¥13~15', pct: 52, best: true }, { ch: '七鲜击穿', price: '¥15~19', pct: 64 },
+        { ch: '小象/朴朴', price: '¥19~24', pct: 82 }, { ch: '盒马单买', price: '¥24~28', pct: 100 }
+      ]},
+      { title: '无糖希腊酸奶 400g (折元/桶)', best: '七鲜击穿大桶', rows: [
+        { ch: '京东七鲜', price: '¥19~24', pct: 56, best: true }, { ch: '京东自营', price: '¥22~28', pct: 66 },
+        { ch: '小象/盒马', price: '¥26~34', pct: 82 }, { ch: '小杯装折', price: '¥32~40', pct: 100 }
+      ]},
+      { title: '冷冻蓝莓 1kg (折元/kg)', best: '七鲜/盒马MAX', rows: [
+        { ch: '七鲜1kg', price: '¥45~52', pct: 66, best: true }, { ch: '盒马MAX', price: '¥48~58', pct: 74, best: true },
+        { ch: '叮咚/小象', price: '¥55~66', pct: 86 }, { ch: '400g小盒', price: '¥65~75', pct: 100 }
+      ]},
+      { title: '绿叶菜 + 香菇青椒 + 蛋40枚', best: '美团小象叠满减', rows: [
+        { ch: '小象满减', price: '最省-20%', pct: 64, best: true }, { ch: '叮咚绿卡', price: '次省-15%', pct: 70 },
+        { ch: '朴朴秒杀', price: '持平菜场', pct: 78 }, { ch: '菜市场', price: '基准费时', pct: 80 }, { ch: '盒马正价', price: '贵+20%', pct: 100 }
+      ]},
+      { title: '杀好开背大鲈鱼 (750g/条)', best: '叮咚买菜', rows: [
+        { ch: '叮咚晚间折', price: '¥16~18', pct: 64, best: true }, { ch: '叮咚正价', price: '¥20~23', pct: 78, best: true },
+        { ch: '小象/七鲜', price: '¥22~25', pct: 86 }, { ch: '盒马正价', price: '¥24~29', pct: 100 }
+      ]}
+    ];
+
+    const SOLO_SHARE = { b1: 0.13, b2: 0.15, b3: 1, p1: 1, p2: 0.24, p3: 0.6, p4: 0.6, f1: 1, m1: 0.48, m2: 0, m3: 0.2, m4: 0, v1: 0.6, v2: 0, v3: 0.26, v4: 0, v5: 0.6, v6: 0, v7: 0.25, c1: 0 };
+
+    const HOME_SWAPS = [
+      { type: '清脆快手 · 省¥13', tool: '炒锅 · 4min', name: '青瓜木耳滑炒猪里脊片', replace: '平替周二/周五晚炒牛肉片（约¥11）', spec: '黄瓜350g + 木耳100g + 猪里脊250g', steps: '里脊按嫩肉公式腌5分钟，滑炒45秒盛出；爆蒜炒黄瓜木耳1分钟，倒回肉片淋生抽0.5勺+盐0.3小勺出锅。' },
+      { type: '少油护胃 · 省¥15', tool: '蒸锅+炒锅 · 12min', name: '先蒸后烧·少油蒜香肉末茄子', replace: '平替周三烤牛肉粒/周六炒菜（约¥9）', spec: '长紫茄500g + 瘦肉末150g + 蒜4瓣', steps: '茄条先水开蒸6分钟至软（不油炸不吸油！）；另锅半勺油炒香肉末蒜末，加生抽1.5勺+蚝油1勺+老抽几滴+水4勺+半小勺淀粉，倒茄条拌1分钟。' },
+      { type: '原单直换 · 不加钱', tool: '电压力锅 · 30min', name: '玉米胡萝卜清炖精肋排汤煲', replace: '平替周日晚炸锅烤肋排（共用600g）', spec: '精肋排600g + 玉米2根 + 胡萝卜1根', steps: '肋排焯3分钟温水冲净，加玉米段、胡萝卜块、姜3片、开水1200ml，电压力锅按煲汤25分钟加1小勺盐。' }
+    ];
+
+    const SOP_DATA = [
+      { id: 'sop-sun', title: '周日晚 47 分钟自动备餐 —— 1.5kg 番茄胡萝卜炖牛腩',
+        yield: '产出 3 份：周日晚头顿 (650g) + 周一晚家庭盒 (650g) + 周二午单人盒 (200g)',
+        steps: [
+          { id: 'su1', t: '17:15 · 焯水 (4 min)', d: '牛腩块 1500g 冷水下汤锅 + 姜 5 片 + 料酒 1.5 瓷勺，煮沸 3 分钟撇尽浮沫，温水冲净（别用冷水！）。' },
+          { id: 'su2', t: '17:19 · 切配 (6 min)', d: '大番茄 900g 滚刀块、紫洋葱 400g 大块、胡萝卜 300g 滚刀块、小葱 2 根打结。' },
+          { id: 'su3', t: '17:25 · 入锅 (2 min)', d: '全部入电压力锅，加生抽 5 瓷勺 + 蚝油 2 瓷勺 + 老抽 1 瓷勺 + 冰糖 3 粒 + 盐 0.5 小勺 + 开水 450ml。' },
+          { id: 'su4', t: '17:27 · 自动压 (35 min)', d: '按【牛羊肉/蹄筋】键定时 35 分钟（同步 17:40 把烤肋排进空气炸锅、煮山药饭）。' },
+          { id: 'su5', t: '18:02 · 分装 (2 min)', d: '当晚全家盛出约 45% 吃头顿；其余放温分装进 1 个家庭大保鲜盒 + 1 个单人盒冷藏。' }
+        ] },
+      { id: 'sop-wed', title: '周三晚 48 分钟自动备餐 —— 1.5kg 香菇酱香卤牛腱',
+        yield: '产出 3 份：周四午单人盒 (230g生重折150g熟切) + 周四晚家庭盘 (650g) + 周六晚收尾盘 (620g)',
+        steps: [
+          { id: 'we1', t: '17:20 · 焯水 (5 min)', d: '生牛腱子 1500g 切 4 大段，冷水加姜 4 片 + 料酒 1.5 瓷勺，煮沸 4 分钟捞出温水洗净。' },
+          { id: 'we2', t: '17:25 · 配卤汁 (5 min)', d: '鲜香菇 300g 去蒂对半切；与牛腱、姜 6 片、葱结、八角 2 颗同入电压力锅。' },
+          { id: 'we3', t: '17:30 · 调味启动 (38 min)', d: '加生抽 5 瓷勺 + 老抽 1.5 瓷勺 + 蚝油 2 瓷勺 + 料酒 1.5 瓷勺 + 冰糖 3 粒 + 开水 800ml 没过肉面，按【牛羊肉/蹄筋】键 38 分钟。' },
+          { id: 'we4', t: '18:08 · 浸泡入味', d: '出锅后整块牛腱继续泡在原卤汤里自然冷却，再连汤装盒冷藏。吃前逆肉纹切薄片极完整！' }
+        ] }
+    ];
+
+    const STORE_KEY = 'ironflow_family_meal_offline_v3';
+    let state = { tab: 'menu', mode: 'optimal', day: 'mon', platform: '全部', batch: '全部', checked: {}, sopChecked: {} };
+    try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); if (s && typeof s === 'object') state = Object.assign({}, state, s); } catch (_) {}
+    function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {} }
+    function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(window.__tt); window.__tt = setTimeout(() => el.classList.remove('show'), 2300); }
+    function copyText(text, msg) { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast(msg)).catch(() => fbCopy(text, msg)); else fbCopy(text, msg); }
+    function fbCopy(text, msg) { const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.focus(); ta.select(); try { document.execCommand('copy'); toast(msg); } catch (_) { toast('请长按文本手动复制'); } document.body.removeChild(ta); }
+
+    function getActiveItems() { return SHOP_ITEMS.map(it => { const pair = it.modes[state.mode] || it.modes.optimal; return Object.assign({}, it, { platform: pair[0], price: pair[1] }); }); }
+    function renderModeSwitcher() {
+      const mObj = BUY_MODES.find(m => m.id === state.mode) || BUY_MODES[0];
+      const activeItems = getActiveItems();
+      const total = activeItems.reduce((s, i) => s + i.price, 0);
+      const soloTotal = Math.round(activeItems.reduce((s, i) => s + i.price * (SOLO_SHARE[i.id] || 0), 0));
+      const dinnerTotal = total - soloTotal;
+      const dinnerPer = (dinnerTotal / 28).toFixed(1);
+      document.getElementById('headerDinnerPer').textContent = '¥' + dinnerPer + '/顿';
+      document.getElementById('headerDinnerWeek').textContent = '¥' + dinnerTotal;
+      document.getElementById('headerWeekPrice').textContent = '¥' + total;
+      document.getElementById('modeDesc').textContent = mObj.desc + '｜白天3餐约¥' + soloTotal + '/周';
+      document.getElementById('shopModeBadge').textContent = mObj.label + ' · 晚餐人均¥' + dinnerPer + '/顿';
+      document.getElementById('couponBanner').textContent = mObj.couponTip + '（拆分：四口晚餐28人次=¥' + dinnerTotal + '［¥' + dinnerPer + '/顿］ + 你白天21顿=¥' + soloTotal + '［总¥' + total + '］）';
+      const sw = document.getElementById('modeSwitcher');
+      sw.innerHTML = BUY_MODES.map(m => `<button data-mode="${m.id}" class="btn btn-sm ${m.id === state.mode ? 'btn-primary' : 'btn-outline'}" style="color:${m.id === state.mode ? 'var(--primary-fg)' : 'var(--fg)'};">${m.label} (${m.range})</button>`).join('');
+      sw.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.mode = b.dataset.mode; state.platform = '全部'; save(); renderModeSwitcher(); renderShopFilters(); renderShopList(); }));
+    }
+    function renderTabs() {
+      document.querySelectorAll('#mainTabs button').forEach(b => { b.className = b.dataset.tab === state.tab ? 'btn btn-primary' : 'btn'; });
+      ['menu', 'shop', 'compare', 'sop'].forEach(id => document.getElementById('tab-' + id).classList.toggle('hidden', state.tab !== id));
+    }
+    document.querySelectorAll('#mainTabs button').forEach(b => b.addEventListener('click', () => { state.tab = b.dataset.tab; save(); renderTabs(); }));
+
+    function renderDaySelector() {
+      const w = document.getElementById('daySelector');
+      w.innerHTML = DAYS_DATA.map(d => `<button data-day="${d.id}" class="btn ${d.id === state.day ? 'btn-primary' : 'btn-outline'}" style="color:${d.id === state.day ? 'var(--primary-fg)' : 'var(--fg)'};">${d.label}·${d.tag}</button>`).join('');
+      w.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.day = b.dataset.day; save(); renderDaySelector(); renderDayContent(); }));
+    }
+    function renderDayContent() {
+      const d = DAYS_DATA.find(x => x.id === state.day) || DAYS_DATA[0];
+      const box = document.getElementById('dayContent');
+      box.innerHTML = `
+        <div class="card stack">
+          <div class="row"><h3>👤 你的白天单人餐（${d.label} · 约 1460 kcal / 79g 蛋白）</h3><span class="badge">1人份</span></div>
+          <div class="grid-3">${[['早', d.morning], ['午', d.lunch], ['练前', d.snack]].map(([k, m]) => `<div class="subcard stack" style="gap:4px;"><div class="row"><strong style="font-size:12px;color:var(--primary);">${k}餐</strong><span class="muted num">${m.time}</span></div><div style="font-weight:700;">${m.title}</div><div class="muted" style="line-height:1.55;">${m.detail}</div></div>`).join('')}</div>
+        </div>
+        <div class="card stack">
+          <div class="row"><h3>👨‍👩‍👧‍👦 一家四口晚餐 · 3菜1汤（共 4 道菜 · 全不辣）</h3><span class="badge badge-ok">7:3 山药饭 (4人份)</span></div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">${d.timeline.map((t, i) => `<span class="chip">${i + 1}. ${t}</span>`).join('')}</div>
+          <div class="grid-2">${d.dinner.map(dish => `<button type="button" class="dish-card"><div class="row"><span class="badge">${dish.type}</span><span class="muted num">${dish.tool}</span></div><div class="row"><strong style="font-size:14px;">${dish.name}</strong><span style="font-size:12px;color:var(--primary);">步骤 ▾</span></div><div class="muted">${dish.spec}</div><div class="dish-steps hidden">${dish.steps}</div></button>`).join('')}</div>
+        </div>`;
+      box.querySelectorAll('.dish-card').forEach(c => c.addEventListener('click', () => c.querySelector('.dish-steps').classList.toggle('hidden')));
+    }
+
+    function renderShopFilters() {
+      const present = Array.from(new Set(getActiveItems().map(i => i.platform)));
+      const pf = document.getElementById('platformFilters');
+      pf.innerHTML = ['全部', ...present].map(p => `<button data-p="${p}" class="btn btn-sm ${state.platform === p ? 'btn-primary' : ''}">${p}</button>`).join('');
+      pf.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.platform = b.dataset.p; save(); renderShopFilters(); renderShopList(); }));
+      const bf = document.getElementById('batchFilters');
+      bf.innerHTML = ['全部', '囤货', '周日单', '周三单'].map(bt => `<button data-b="${bt}" class="btn btn-sm ${state.batch === bt ? 'btn-primary' : ''}">${bt}</button>`).join('');
+      bf.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.batch = b.dataset.b; save(); renderShopFilters(); renderShopList(); }));
+    }
+    function getFiltered() { return getActiveItems().filter(i => (state.platform === '全部' || i.platform === state.platform) && (state.batch === '全部' || i.batch === state.batch)); }
+    function renderShopList() {
+      const all = getActiveItems();
+      const done = all.filter(i => state.checked[i.id]).length;
+      const eDone = all.filter(i => state.checked[i.id]).reduce((s, i) => s + i.price, 0);
+      const eTot = all.reduce((s, i) => s + i.price, 0);
+      document.getElementById('shopProgressText').textContent = `已购 ${done}/${all.length} 项 · 约 ¥${eDone}/¥${eTot}`;
+      document.getElementById('shopProgressBar').style.width = (all.length ? Math.round(done / all.length * 100) : 0) + '%';
+      const groups = {};
+      getFiltered().forEach(i => { const k = `${i.platform} · ${i.batch}`; (groups[k] = groups[k] || []).push(i); });
+      const el = document.getElementById('shopList');
+      const keys = Object.keys(groups);
+      if (!keys.length) { el.innerHTML = '<div class="card muted" style="text-align:center;">当前筛选下暂无条目</div>'; return; }
+      el.innerHTML = keys.map(k => {
+        const gSum = groups[k].reduce((s, i) => s + i.price, 0);
+        const hint = gSum < 0 ? '满减抵扣' : (k.startsWith('美团小象') && gSum >= 59 ? '已满¥59免超重免邮 ✓' : (k.startsWith('叮咚') && gSum >= 39 ? '满¥39免邮+绿卡领菜 ✓' : '参考合计'));
+        return `<div class="card stack" style="gap:6px;">
+          <div class="row" style="padding-bottom:8px;border-bottom:1px solid var(--border);"><h3>${k}</h3><span class="muted num" style="color:${gSum < 0 ? 'var(--success)' : 'var(--muted)'};">${hint} · ¥${gSum}</span></div>
+          <div>${groups[k].map(i => {
+            const ck = !!state.checked[i.id];
+            return `<label class="shop-row">
+              <input type="checkbox" data-id="${i.id}" ${ck ? 'checked' : ''} />
+              <div style="flex:1;min-width:0;">
+                <div class="row" style="align-items:flex-start;">
+                  <span class="${ck ? 'done-text' : ''}" style="font-weight:600;">${i.name} <span class="muted" style="font-weight:400;">· ${i.spec}</span></span>
+                  <span class="num ${i.price < 0 ? 'text-ok' : ''}" style="font-size:12px;font-weight:700;">${i.price < 0 ? '-¥' + Math.abs(i.price) : '¥' + i.price}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:2px;align-items:center;"><span class="badge" style="font-weight:500;">${i.alt}</span><span class="muted">${i.note}</span></div>
+              </div>
+            </label>`;
+          }).join('')}</div>
+        </div>`;
+      }).join('');
+      el.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', () => { state.checked[cb.dataset.id] = cb.checked; save(); renderShopList(); }));
+    }
+
+    document.getElementById('btnCopyPlain').addEventListener('click', () => {
+      const items = getFiltered().filter(i => !state.checked[i.id] && i.price > 0);
+      if (!items.length) return toast('当前筛选清单已全部买齐！');
+      copyText(items.map(i => `${i.name} ${i.spec}（${i.platform}·约¥${i.price}）`).join('\n'), `已复制 ${items.length} 条，直接粘贴进 iPhone 提醒事项！`);
+    });
+    document.getElementById('btnCopyMd').addEventListener('click', () => {
+      const items = getFiltered().filter(i => i.price > 0);
+      const mObj = BUY_MODES.find(m => m.id === state.mode);
+      copyText([`# 买菜清单（${mObj.label}/${state.platform}/${state.batch}）`, ...items.map(i => `- [${state.checked[i.id] ? 'x' : ' '}] ${i.name} ${i.spec}（${i.platform}·${i.batch}·约¥${i.price}）`)].join('\n'), '已复制 Markdown，可导入 Notion / 滴答清单！');
+    });
+    document.getElementById('btnResetShop').addEventListener('click', () => { state.checked = {}; save(); renderShopList(); toast('已重置打勾状态'); });
+    document.getElementById('btnDownloadIcs').addEventListener('click', () => {
+      const events = [
+        { uid: 'if-sun-buy', day: 'SU', start: '20261227T100000', end: '20261227T102000', sum: '🛒 周日买菜：美团小象 + 京东七鲜/自营', desc: '打开一家四口备餐与买菜看板.html 勾选周日单与囤货项' },
+        { uid: 'if-sun-prep', day: 'SU', start: '20261227T171500', end: '20261227T180500', sum: '🍲 周日备餐：电压力锅炖1.5kg番茄牛腩', desc: '产出周日晚头顿 + 周一晚家庭盒 + 周二午单人盒' },
+        { uid: 'if-wed-buy', day: 'WE', start: '20261230T100000', end: '20261230T102000', sum: '🛒 周三补鲜：小象/叮咚领菜 + 七鲜牛肉', desc: '打开看板勾选周三单，晚20点可捡漏叮咚/盒马黄标' },
+        { uid: 'if-wed-prep', day: 'WE', start: '20261230T172000', end: '20261230T181000', sum: '🍲 周三备餐：电压力锅卤1.5kg香菇牛腱', desc: '泡原卤汤放凉冷藏，供周四午/晚与周六晚' }
+      ];
+      const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//IronFlow//FamilyMeal//CN','CALSCALE:GREGORIAN', ...events.flatMap(e => ['BEGIN:VEVENT',`UID:${e.uid}@ironflow.local`,`DTSTART:${e.start}`,`DTEND:${e.end}`,`RRULE:FREQ=WEEKLY;BYDAY=${e.day}`,`SUMMARY:${e.sum}`,`DESCRIPTION:${e.desc}`,'END:VEVENT']), 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = '一家四口每周买菜备餐提醒.ics';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); toast('已生成 .ics 日历文件，双击即可导入手机日历！');
+    });
+
+    function renderCompare() {
+      document.getElementById('totalCompareBars').innerHTML = COMPARE_TOTALS.map(r => `<div class="stack" style="gap:4px;"><div class="row" style="font-size:12px;"><strong>${r.label}</strong><strong class="num">${r.range}</strong></div><div class="progress-track" style="height:12px;"><div style="height:100%;border-radius:999px;width:${Math.round(r.val / 1150 * 100)}%;background:${r.color};"></div></div></div>`).join('');
+      document.getElementById('channelCards').innerHTML = CHANNEL_CARDS.map(c => `<div class="subcard stack" style="gap:5px;font-size:12px;"><div class="row"><strong style="font-size:14px;">${c.name}</strong><span class="badge">${c.tag}</span></div><div class="muted"><strong style="color:var(--fg);">免邮：</strong>${c.free}</div><div class="muted"><strong class="text-ok">必买：</strong>${c.best}</div><div class="muted"><strong style="color:var(--fg);">权益：</strong>${c.perk}</div><div class="muted"><strong class="text-err">避坑：</strong>${c.avoid}</div></div>`).join('');
+      document.getElementById('clearanceTimeline').innerHTML = CLEARANCE_TIMES.map(x => `<div class="subcard stack" style="gap:3px;font-size:12px;"><strong class="text-pri num">${x.t}</strong><strong>${x.ch}</strong><span class="muted">${x.d}</span></div>`).join('');
+      document.getElementById('categoryBars').innerHTML = COMPARE_CATS.map(c => `<div class="subcard stack" style="gap:7px;"><div class="row"><strong style="font-size:12px;">${c.title}</strong><span class="badge badge-ok">最优：${c.best}</span></div>${c.rows.map(r => `<div class="bar-row"><div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${r.best ? 'font-weight:700;color:var(--success);' : 'color:var(--muted);'}">${r.ch}</div><div class="bar-mini"><div style="width:${r.pct}%;background:${r.best ? 'var(--success)' : 'var(--bar-default)'};"></div></div><div class="num" style="text-align:right;${r.best ? 'font-weight:700;color:var(--success);' : ''}">${r.price}</div></div>`).join('')}</div>`).join('');
+    }
+    function renderSop() {
+      const w = document.getElementById('sopContainer');
+      w.innerHTML = SOP_DATA.map(sop => `<div class="card stack"><div style="padding-bottom:8px;border-bottom:1px solid var(--border);"><h3>${sop.title}</h3><p class="muted" style="margin-top:2px;">${sop.yield}</p></div>${sop.steps.map(st => { const ck = !!state.sopChecked[st.id]; return `<label class="subcard" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;"><input type="checkbox" data-sop="${st.id}" ${ck ? 'checked' : ''} style="width:18px;height:18px;margin-top:2px;accent-color:var(--primary);flex-shrink:0;" /><div><div style="font-size:12px;font-weight:700;color:${ck ? 'var(--muted)' : 'var(--primary)'};" class="${ck ? 'done-text' : ''}">${st.t}</div><div style="font-size:12px;margin-top:2px;" class="${ck ? 'done-text' : ''}">${st.d}</div></div></label>`; }).join('')}</div>`).join('');
+      w.querySelectorAll('input[data-sop]').forEach(cb => cb.addEventListener('change', () => { state.sopChecked[cb.dataset.sop] = cb.checked; save(); renderSop(); }));
+    }
+
+    function renderHomeSwaps() {
+      const el = document.getElementById('homeSwapCards');
+      el.innerHTML = HOME_SWAPS.map(sw => `<button type="button" class="dish-card"><div class="row"><span class="badge badge-ok">${sw.type}</span><span class="muted num">${sw.tool}</span></div><div class="row"><strong style="font-size:14px;">${sw.name}</strong><span style="font-size:12px;color:var(--primary);">做法 ▾</span></div><div class="muted">${sw.replace}</div><div class="muted">食材：${sw.spec}</div><div class="dish-steps hidden">${sw.steps}</div></button>`).join('');
+      el.querySelectorAll('.dish-card').forEach(c => c.addEventListener('click', () => c.querySelector('.dish-steps').classList.toggle('hidden')));
+    }
+
+    renderModeSwitcher(); renderTabs(); renderDaySelector(); renderDayContent(); renderHomeSwaps(); renderShopFilters(); renderShopList(); renderCompare(); renderSop();
+
+    const sharePanelEl = document.getElementById('sharePanel');
+    document.getElementById('btnToggleShare').addEventListener('click', () => sharePanelEl.classList.toggle('hidden'));
+    document.getElementById('btnCloseShare').addEventListener('click', () => sharePanelEl.classList.add('hidden'));
+    document.getElementById('btnCopySiteUrl').addEventListener('click', () => copyText('https://hmh76.github.io/family-meal-plan/', '已复制在线网址，直接发微信给家人即可打开！'));
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
